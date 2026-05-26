@@ -1,0 +1,1854 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Namith Stock Gamble</title>
+<link rel="icon" type="image/png" href="icon.png">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;600&family=Impact&display=swap" rel="stylesheet">
+<style>
+html, body {
+  margin: 0;
+  padding: 0;
+  height: 100%;
+  overflow-x: auto;   /* allow sideways scroll */
+  overflow-y: auto;   /* allow vertical scroll */
+  font-family: 'DM Sans', sans-serif;
+  background:
+    radial-gradient(#1a1c22 1px, transparent 1px),
+    radial-gradient(#1a1c22 1px, transparent 1px);
+  background-position: 0 0, 25px 25px;
+  background-size: 50px 50px;
+  background-color: #0c0c0e;
+  color: #fff;
+}
+
+/* go back to fixed layout */
+#bodyLayout {
+  display: flex;
+  flex-direction: row;
+  height: 100%;
+  width: 100%;
+}
+
+
+
+
+
+/* ===== Add to your CSS ===== */
+/* Invisible but clickable hotspot placed near the news header.
+   Adjust top/right values to move the hotspot if needed. */
+#secretBtn{
+  position: absolute;
+  /* Position it over the little "?" or top-right of the news box. Tweak these values. */
+  top: 8px;            /* <--- edit this to reposition vertically */
+  right: 1120px;         /* <--- edit this to reposition horizontally */
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  margin: 0;
+  border: none;
+  background: transparent;
+  opacity: 0.1;          /* fully invisible */
+  cursor: pointer;
+  z-index: 10000;
+}
+
+/* WARNING overlay (visible when triggered) */
+#hackerWarning{
+  position: fixed;
+  inset: 0;
+  display: none; /* shown when countdown starts */
+  align-items: center;
+  justify-content: center;
+  z-index: 20000;
+  background: rgba(0,0,0,0.6);
+}
+#hackerWarningInner{
+  background: #111;
+  border: 2px solid #58c6ff;
+  padding: 18px 24px;
+  color: #fff;
+  text-align: center;
+  border-radius: 12px;
+  font-family: "DM Sans", sans-serif;
+  min-width: 260px;
+}
+#hwTitle{ font-weight:900; color:#58c6ff; margin-bottom:8px; font-size:18px; }
+#hwCountdown{ font-size:44px; font-weight:900; color:#ffbf47; margin:6px 0; }
+#hwNote{ font-size:13px; color:#ccc; }
+
+
+
+
+#leftCol{
+  width:80px;background:#14171c;display:flex;align-items:center;justify-content:center;
+  border-right:2px solid #000;
+}
+#taxIcon{font-size:40px;color:#58c6ff;animation:glow 2s infinite alternate;}
+@keyframes glow{0%{text-shadow:0 0 5px #58c6ff;}100%{text-shadow:0 0 15px #58c6ff;}}
+
+#news {
+  width: 280px;
+  background: #fff;
+  color: #000;
+  overflow-y: auto;
+  padding: 15px;
+  box-shadow: inset -2px 0 0 #000;
+}
+
+#news h2{
+  font-family:'Impact',sans-serif;font-size:1.8em;text-align:center;margin:0 0 10px;
+  border-bottom:3px solid #000;letter-spacing:1px;
+}
+.headline{display:flex;align-items:center;border-bottom:1px solid #ccc;padding:4px 0;}
+.indicator{width:6px;height:40px;margin-right:8px;border-radius:2px;}
+.text{font-size:.95em;line-height:1.2em;}
+.breaking .text{font-weight:700;color:#d00;}
+.rocket .text{font-weight:700;color:#0d0;}
+
+#main {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  position: relative;
+  overflow-x: auto;
+  overflow-y: auto;
+}
+
+
+#taxTimer{
+  position: absolute;       /* float above layout, no space taken */
+  bottom: 20px;                /* distance from top of #main */
+  right: 20px;              /* distance from right of #main */
+  background:#0c0c0e;
+  border:2px solid #58c6ff;
+  box-shadow:0 0 15px #58c6ff88;
+  border-radius:12px;
+  padding:12px 18px;
+  width:180px;
+  text-align:center;
+  font-weight:700;
+  font-size:1.1em;
+  display:none;
+  animation:pulse 1s infinite alternate;
+  z-index:999;              /* make sure it’s above graph/title */
+}
+
+
+#taxCountdown {
+  display:block;
+  font-size:2.2em;          /* make it much larger */
+  font-weight:800;
+  color:#58c6ff;
+  margin-top:6px;
+  text-shadow:0 0 15px #58c6ff;
+}
+
+@keyframes pulse{0%{box-shadow:0 0 5px #58c6ff;}100%{box-shadow:0 0 15px #ff5050;}}
+
+h1{
+  margin:10px 0;
+  color:#58c6ff;
+  font-size:1.8em;
+  position:relative;
+  left:-100px; /* 👈 moves the title 40px to the left */
+}
+
+#graphArea{
+  display:flex;
+  align-items:flex-start;
+  justify-content:center;
+  gap:50px; /* adds the spacing too */
+  padding-right:50px; /* prevents background fill overlap */
+}
+
+canvas {
+  background: #121621;
+  border: 1px solid #58c6ff;
+  border-radius: 8px;
+  /* force canvas onto its own GPU layer safely */
+  transform: translateZ(0);
+  backface-visibility: hidden;
+  will-change: transform;
+  z-index: 1;
+  
+}
+#chart {
+  position: relative;
+  z-index: 1;
+  isolation: isolate;
+  contain: layout paint style;
+}
+
+
+#buttonsRight {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr); /* 5 columns */
+  grid-template-rows: repeat(5, auto);   /* 2 rows */
+  gap: 10px 12px;                        /* vertical and horizontal gap */
+  justify-items: center;                  /* center each button in its cell */
+  align-items: center;
+  margin-top: 10px;
+  
+}
+
+.stockBtn{
+  padding:8px 14px;border:2px solid;border-radius:10px;background:#000;cursor:pointer;
+  font-weight:600;transition:.15s ease;
+  width: 100px;   /* fixed width for all buttons */
+  text-align: center; /* centers the text inside */
+
+}
+.stockBtn.active{
+  transform:scale(1.05);
+  color:#000;
+}
+.stockBtn.blue.active{background:#58c6ff;}
+.stockBtn.orange.active{background:#ffb347;}
+.stockBtn.green.active{background:#7bff74;}
+
+
+.stockBtn:hover{filter:brightness(1.4);}
+.blue{border-color:#58c6ff;box-shadow:0 0 8px #58c6ff;}
+.orange{border-color:#ffb347;box-shadow:0 0 8px #ffb347;}
+.green{border-color:#7bff74;box-shadow:0 0 8px #7bff74;}
+.red {border-color:#ff6f61; box-shadow:0 0 8px #ff6f61;}
+.yellow {border-color:#ffd166; box-shadow:0 0 8px #ffd166;}
+.teal {border-color:#06d6a0; box-shadow:0 0 8px #06d6a0;}
+.pink {border-color:#ef476f; box-shadow:0 0 8px #ef476f;}
+.gold {border-color:#ff9f1c; box-shadow:0 0 8px #ff9f1c;}
+.cyan {border-color:#118ab2; box-shadow:0 0 8px #118ab2;}
+
+
+.purple {
+  border-color: #c458ff;
+  box-shadow: 0 0 8px #c458ff;
+}
+.purple.active {
+  background: #c458ff;
+  color: #000;
+}
+
+.stats{
+  display:flex;
+  justify-content:center;   /* centers the stat boxes horizontally */
+  gap:40px;                  /* optional: make spacing a little wider */
+  margin:10px auto;          /* centers block itself */
+  text-align:center;         /* ensures the text inside aligns neatly */
+}
+
+.stats, #returnIndicator, .controls, #msg {
+  position:relative;
+  left:-100px;
+  top: 0px;
+}
+
+/* Keep the store centered and visible */
+#store {
+  display:none;
+  position: relative;
+  left:-100px;
+  margin: 0 auto;
+  text-align: center;
+}
+
+
+#returnIndicator,
+.controls,
+#msg,
+#store {
+  margin-left:auto;
+  margin-right:auto;
+  text-align:center;
+}
+
+.controls{display:flex;gap:10px;margin:8px 0;}
+button{
+  background:#58c6ff;border:none;color:#000;font-weight:600;
+  padding:6px 14px;border-radius:8px;cursor:pointer;
+  transition:transform .1s ease,box-shadow .1s ease;width: 80px; height: 30px;
+}
+button:hover{transform:scale(1.05);}
+button:active{transform:scale(0.9);box-shadow:0 0 12px #58c6ff77;}
+#returnIndicator{font-weight:600;margin-bottom:6px;}
+.profit{color:#3f0;}
+.loss{color:#f33;}
+#msg{height:20px;font-weight:600;color:#ffd870;margin-bottom:10px;}
+#store{width:340px;background:#14171c;border-radius:12px;padding:10px;box-shadow:0 0 10px rgba(0,0,0,.4);}
+.item {
+  margin: 8px 0;
+  background: #1a1d23;
+  padding: 8px 10px;
+  border-radius: 8px;
+  box-shadow: 0 0 5px rgba(0,0,0,0.3);
+}
+
+/* === Store Wrapper Controls === */
+:root {
+  --taxDefense-left: -120px;  /* move both panels horizontally */
+  --taxDefense-top: 0px;      /* move vertically */
+  --panel-gap: 150px;          /* spacing between Tax Defense and Upgrades */
+}
+
+:root {
+  --trophy-top: -500px;       /* move panel up/down */
+       /* move left if needed, e.g. 100px */
+  --trophy-right: 25px;     /* move right if needed, e.g. 100px */
+  --trophy-bottom: 100px;   /* spacing below it */
+}
+
+
+/* Flex container for both panels */
+#storeWrapper {
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  gap: var(--panel-gap);
+  position: relative;
+  left: var(--taxDefense-left);
+  top: var(--taxDefense-top);
+  margin-top: 10px;
+}
+
+/* Panels share the same style base */
+#store, #taxDefense, #politics, #minigames, #careers {
+  display: none;
+  width: 320px;
+  height: 270px;          /* 👈 shorter height */
+  background: #14171c;
+  border-radius: 12px;
+  padding: 10px;
+  box-shadow: 0 0 10px rgba(0,0,0,.4);
+  text-align: center;
+  transition: transform 0.3s ease, box-shadow 0.3s ease;
+  position: relative;
+  top: -10px;              /* 👈 pushes the panel slightly down */
+  left: 20px;
+}
+
+
+#taxDefense h3, #store h3 {
+  color: #58c6ff;
+  text-shadow: 0 0 8px #58c6ff;
+  margin-bottom: 6px;
+}
+
+/* Hover glow effect for polish 
+#taxDefense:hover, #store:hover {
+  transform: scale(1.02);
+  box-shadow: 0 0 15px #58c6ff77;
+}
+*/
+
+.item .topRow {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.item .upgradeDesc {
+  display: block;
+  font-size: 0.8em;
+  color: #888;
+  font-style: italic;
+  margin-top: 4px;
+  text-align: left;
+}
+
+
+.upgradeTop {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.upgradeDesc {
+  font-size: 0.8em;
+  color: #999;
+  font-style: italic;
+  margin-top: 3px;
+  text-align: left;
+}
+
+
+
+
+/* === Achievements Panel === */
+/* === Achievements Panel === */
+/* Replace your old #trophyPanel CSS with this */
+:root {
+  /* change this number to move the panel (positive = down, negative = up) */
+  --trophy-offset: -50px;
+}
+
+/* === Trophy panel (fixed) === */
+#trophyPanel {
+  display:none;
+  position: relative;             /* stays in page flow */
+  background: #0f0f11;
+  border: 2px solid #58c6ff;
+  box-shadow: 0 0 15px #58c6ff66;
+  border-radius: 14px;
+  width: 240px;
+  padding: 14px;
+  color: #fff;
+  font-size: 0.9em;
+  font-family: 'DM Sans', sans-serif;
+  text-align: left;
+  z-index: 2;
+
+  /* 🔧 Manual positioning controls — change these freely */
+  margin-top: var(--trophy-top, 40px);
+  margin-left: var(--trophy-left, auto);
+  margin-right: var(--trophy-right, auto);
+  margin-bottom: var(--trophy-bottom, 100px);
+}
+
+
+
+
+#trophyPanel h4 {
+  text-align: center;
+  color: #58c6ff;
+  margin: 0 0 6px 0;
+  font-weight: 700;
+}
+
+#trophyPanel p {
+  text-align: center;
+  color: #aaa;
+  font-size: 0.75em;
+  margin: 0 0 12px 0;
+  font-style: italic;
+}
+
+#trophyPanel ul {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+#trophyPanel li {
+  margin-bottom: 8px;
+}
+
+#trophyPanel li span {
+  display: block;
+  color: #888;
+  font-style: italic;
+  font-size: 0.8em;
+  margin-left: 25px;
+}
+
+.hidden {
+  display: none;
+}
+
+.purple {
+  border-color: #c458ff;
+  box-shadow: 0 0 8px #c458ff;
+  color: #fff; /* ensures CryptoFry text is white */
+}
+
+.stockBtn.purple.locked {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: .8em;     /* 🔒 looks clean */
+  color: #c458ff;       /* neon purple color */
+  cursor: default;      /* not clickable */
+  opacity: 0.7;
+  pointer-events: none; /* disables clicks */
+}
+
+
+
+.stockBtn.locked {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.4em;     /* makes 🔒 look balanced */
+}
+
+.tabBtn {
+  background: transparent;
+  color: #58c6ff;
+  border: 2px solid #58c6ff;
+  border-radius: 8px;
+  padding: 8px 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: 0.2s ease;
+  text-align: center;
+  width: 200px;
+  height: 40px;
+  
+}
+.tabBtn.active {
+  background: #58c6ff;
+  color: #000;
+  transform: scale(1.05);
+}
+.tabBtn:hover {
+  filter: brightness(1.3);
+}
+
+
+
+#tabBar {
+  position: absolute;   /* enables manual control */
+  bottom: 70px;        /* adjust vertically */
+  left: 20px;          /* adjust horizontally */
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  background: #111;
+  border-radius: 10px;
+  padding: 10px;
+  box-shadow: 0 0 10px #000;
+  z-index: 9999;
+}
+
+
+
+</style>
+</head>
+<body>
+
+
+<div id="bodyLayout">
+  
+
+
+<div id="news">
+  <button id="secretBtn" style="
+  background:none;border:none;color:#58c6ff;
+  font-size:1.4em;cursor:pointer;margin:0 10px 5px 0;
+  text-shadow:0 0 8px #58c6ff;">﹖</button>
+
+  <h2>THE NAMITH TIMES</h2>
+  
+  <div id="headlines"></div>
+  
+</div>
+
+<div id="main">
+  <div id="taxTimer">
+  <div>Tax Collector in</div>
+  <div id="taxCountdown">30</div>
+  
+</div>
+
+
+
+  <h1>Namith Stock Market</h1>
+  <div id="graphArea">
+    <canvas id="chart" width="700" height="300"></canvas>
+    <div id="buttonsRight">
+      <div class="stockBtn blue active" data-name="NamithCorp">NamithCorp</div>
+      <div class="stockBtn yellow locked" data-name="DipDynasty">🔒</div>
+      <div class="stockBtn orange" data-name="BurgerCoin">BurgerCoin</div>
+      <div class="stockBtn teal locked" data-name="CrunchVault">🔒</div>
+      <div class="stockBtn green" data-name="SnackETF">SnackETF</div>
+      <div class="stockBtn pink locked" data-name="SweetCartel">🔒</div>
+      <div class="stockBtn purple" data-name="CryptoFry">🔒</div>
+      <div class="stockBtn gold locked" data-name="PizzaCo">🔒</div>
+      <div class="stockBtn red locked" data-name="EatTuah">🔒</div>
+      <div class="stockBtn cyan locked" data-name="TheNamith">🔒</div>
+
+      
+
+
+
+
+
+
+  
+
+    
+     
+      
+      
+
+
+
+
+  
+
+  <!-- 🏆 Trophy button placeholder -->
+  
+  
+
+
+
+
+</div>
+
+  </div>
+  <div class="stats">
+    <div>💵 Cash: <span id="cash">$1000</span></div>
+    <div>📊 Owned: <span id="owned">0</span></div>
+    <div>💹 Price: <span id="price">$100</span></div>
+    <div>💎 Worth: <span id="worth">$1000</span></div>
+  </div>
+  <div id="returnIndicator"></div>
+  <div class="controls">
+    <button id="buy">Buy</button>
+    <button id="sell">Sell</button>
+    <button id="buyAll">Buy All</button>
+    <button id="sellAll">Sell All</button>
+    <button id="fullReset" style="background:#f33;color:#fff;width:100px;">Full Reset</button>
+</div>
+
+
+  <div id="msg"></div>
+  <!-- === Tab Buttons === -->
+<div id="tabBar" style="
+  display:flex;
+  justify-content:center;
+  gap:12px;
+  margin-top:20px;
+">
+  <button class="tabBtn active" data-tab="upgrades">Upgrades</button>
+  <button class="tabBtn" data-tab="taxDefense">Tax Defense</button>
+  <button class="tabBtn" data-tab="politics">Politics</button>
+  <button class="tabBtn" data-tab="minigames">Minigames</button>
+  <button class="tabBtn" data-tab="careers">Careers</button>
+</div>
+
+  <div id="storeWrapper">
+  <!-- Tax Defense Panel -->
+  <div id="taxDefense">
+    <h3>Tax Defense</h3>
+    <div id="taxDefenseItems"></div>
+  </div>
+
+  <!-- Existing Store Panel -->
+  <div id="store">
+    <h3>Upgrades</h3>
+    <div id="storeItems"></div>
+  </div>
+
+  <!-- === Placeholder Panels === -->
+<div id="politics" class="panel hidden">
+  <h3>Politics</h3>
+  <p>Coming soon...</p>
+</div>
+
+<div id="minigames" class="panel hidden">
+  <h3>Minigames</h3>
+  <p>Coming soon...</p>
+</div>
+
+<div id="careers" class="panel hidden">
+  <h3>Careers</h3>
+  <p>Coming soon...</p>
+</div>
+
+</div>
+<!-- Achievements Panel -->
+<div id="trophyPanel">
+  <h4>🏆 Achievements</h4>
+  <p>Unlock these by reaching milestones in the market!</p>
+  <ul>
+    <li>🔒 Got the Dough <span>Reach $5,000 in cash.</span></li>
+    <li>🔒 Safe and Sound <span>Own 25 total shares.</span></li>
+    <li>🔒 Tax Evader <span>Survive 5 tax collections</span></li>
+    <li>🔓 HACKER.exe <span>Find the secret in the game...</span></li>
+  </ul>
+</div>
+
+
+
+
+</div>
+</div> <!-- closes #bodyLayout -->
+
+
+
+
+<div style="position:relative;bottom:8px;right:12px;font-size:0.8em;color:#555;font-style:italic;">
+  © 2025 JayDev Games - Inspired by Namith
+</div>
+
+
+<!-- Login button (top-right corner) -->
+<!-- <button id="loginBtn" style="
+  position:absolute;
+  top:12px;
+  right:20px;
+  background:#58c6ff;
+  color:#000;
+  border:none;
+  padding:8px 14px;
+  font-weight:700;
+  border-radius:10px;
+  cursor:pointer;
+  box-shadow:0 0 10px #58c6ff88;
+  z-index:99999;
+"> -->
+Login
+</button>
+
+<script>
+
+let marketInterval = setInterval(marketStep, 400);
+let newsInterval = setInterval(newsStep, 3000);
+
+
+
+const ctx=document.getElementById("chart").getContext("2d");
+// Always reset stock history on refresh, but keep stats from localStorage
+let savedData = JSON.parse(localStorage.getItem("nsgSave") || "{}");
+let stocks = savedData.stocks || {
+  NamithCorp:{price:100,owned:0,history:[],color:"#58c6ff",lastBuy:null},
+  BurgerCoin:{price:200,owned:0,history:[],color:"#ffb347",lastBuy:null},
+  SnackETF:{price:50,owned:0,history:[],color:"#7bff74",lastBuy:null},
+  CryptoFry:{price:400,owned:0,history:[],color:"#c458ff",lastBuy:null,unlocked:false},
+  EatTuah:{price:150,owned:0,history:[],color:"#ff6f61",lastBuy:null},
+  DipDynasty:{price:220,owned:0,history:[],color:"#ffd166",lastBuy:null},
+  CrunchVault:{price:75,owned:0,history:[],color:"#06d6a0",lastBuy:null},
+  SweetCartel:{price:120,owned:0,history:[],color:"#ef476f",lastBuy:null},
+  PizzaCo:{price:180,owned:0,history:[],color:"#ff9f1c",lastBuy:null},
+  TheNamith:{price:500,owned:0,history:[],color:"#118ab2",lastBuy:null}
+};
+
+// wipe any saved price history so the chart starts clean
+// wipe price history AND start graph from base price so it begins at left edge
+for (const k in stocks) {
+  const s = stocks[k];
+  s.history = [{ t: Date.now(), p: s.price }];
+}
+
+
+
+
+
+let active="NamithCorp",cash=1000;
+let unlockedAchievements = {
+  "Got the Dough": false,
+  "Safe and Sound": false,
+  "Tax Evader": false,
+  "HACKER.exe": false
+};
+
+let profitBoost=1,volatility=1;
+let luxury = [
+  {name:"Namith Watch",cost:2000,effect:"+35% profit",desc:"Boosts profit slightly on all sales.",owned:false},
+  {name:"Private Buffet",cost:8000,effect:"Stable market",desc:"Reduces market volatility for smoother trades.",owned:false},
+  {name:"Yacht",cost:20000,effect:"Crash shield",desc:"Protects you from one market crash.",owned:false}
+];
+
+
+// right after your other globals:
+window.taxCollections = window.taxCollections || 0; // make sure tax counter exists
+
+
+const cashEl=document.getElementById("cash"),
+      ownedEl=document.getElementById("owned"),
+      priceEl=document.getElementById("price"),
+      worthEl=document.getElementById("worth"),
+      msgEl=document.getElementById("msg"),
+      retInd=document.getElementById("returnIndicator"),
+      headlines=document.getElementById("headlines"),
+      storeItems=document.getElementById("storeItems"),
+      taxTimer=document.getElementById("taxTimer");
+
+
+
+// Stable RAF loop — single, always-running loop so it can't be orphaned
+let _rafId = null;
+
+
+// Prevent Chrome from pausing or dropping the loop when DOM changes
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "visible" && !_rafId) {
+    _rafId = requestAnimationFrame(_renderLoop);
+  }
+});
+
+
+let smoothMin = 0;
+let smoothMax = 0;
+
+function _renderLoop() {
+  const s = stocks[active];
+  const h = s.history;
+  const height = ctx.canvas.height;
+  const width = ctx.canvas.width;
+
+  ctx.clearRect(0, 0, width, height);
+
+  if (!h || h.length < 2) {
+    ctx.beginPath();
+    ctx.moveTo(0, height / 2);
+    ctx.lineTo(width, height / 2);
+    ctx.strokeStyle = s.color;
+    ctx.stroke();
+    requestAnimationFrame(_renderLoop);
+    return;
+  }
+
+  const now = Date.now();
+  const span = 60000; // last 60s
+  const recent = h.filter(p => p.t >= now - span);
+
+  // === FIXED SCALING ===
+  const minP = 0;
+  const maxP = 500;
+
+
+  ctx.beginPath();
+  for (let i = 0; i < recent.length; i++) {
+    const x = (i / (recent.length - 1)) * width;
+    const y = height - ((recent[i].p - minP) / (maxP - minP)) * height;
+    if (i === 0) ctx.moveTo(x, y);
+    else ctx.lineTo(x, y);
+  }
+
+  ctx.strokeStyle = s.color;
+  ctx.lineWidth = 2;
+  ctx.stroke();
+
+  requestAnimationFrame(_renderLoop);
+}
+
+
+
+
+
+// start loop once
+if (!_rafId) _rafId = requestAnimationFrame(_renderLoop);
+
+// optional: cancel RAF on unload (cleanup)
+window.addEventListener('beforeunload', () => {
+  if (_rafId) cancelAnimationFrame(_rafId);
+});
+
+
+
+
+
+
+function updateUI() {
+  const s = stocks[active];
+  if (!s) {
+    console.warn("⚠️ Active stock not found:", active);
+    return; // do not crash
+  }
+
+  priceEl.textContent = "$" + s.price.toFixed(2);
+  ownedEl.textContent = s.owned;
+  worthEl.textContent = "$" + (cash + s.owned * s.price).toFixed(2);
+  cashEl.textContent = "$" + Math.floor(cash);
+
+  if (s.owned > 0 && s.lastBuy !== null) {
+    const diff = ((s.price - s.lastBuy) / s.lastBuy) * 100;
+    retInd.innerHTML = diff >= 0
+      ? `<span class="profit">↑ Profit ${diff.toFixed(1)}%</span>`
+      : `<span class="loss">↓ Loss ${diff.toFixed(1)}%</span>`;
+  } else retInd.textContent = "";
+
+  checkAchievements();
+}
+
+function msg(t){msgEl.textContent=t;setTimeout(()=>msgEl.textContent="",2000);}
+
+
+function checkAchievements() {
+  const totalOwned = Object.values(stocks).reduce((sum, s) => sum + s.owned, 0);
+
+  // ✅ Got the Dough — reach $5000 cash
+  if (!unlockedAchievements["Got the Dough"] && cash >= 5000) {
+    unlockedAchievements["Got the Dough"] = true;
+    unlock("Got the Dough");
+    markAchievementUnlocked("Got the Dough");
+  }
+
+  // ✅ Safe and Sound — own 25 total shares
+  if (!unlockedAchievements["Safe and Sound"] && totalOwned >= 25) {
+    unlockedAchievements["Safe and Sound"] = true;
+    unlock("Safe and Sound");
+    markAchievementUnlocked("Safe and Sound");
+  }
+
+  // ✅ Tax Evader — survive 5 tax collections
+  if (!unlockedAchievements["Tax Evader"] && (window.taxCollections || 0) >= 5) {
+    unlockedAchievements["Tax Evader"] = true;
+    unlock("Tax Evader");
+    markAchievementUnlocked("Tax Evader");
+  }
+
+  // ✅ HACKER.exe — triggered manually elsewhere
+}
+
+
+function markAchievementUnlocked(name) {
+  const items = document.querySelectorAll("#trophyPanel li");
+  items.forEach(li => {
+    if (li.textContent.includes(name)) {
+      li.innerHTML = `🔓 ${name} <span>${li.querySelector("span")?.textContent || ""}</span>`;
+      li.style.color = "#58c6ff";
+      li.style.fontWeight = "700";
+      li.style.textShadow = "0 0 8px #58c6ff";
+    }
+  });
+}
+
+
+
+/* === Market === */
+function marketStep() {
+  const now = Date.now();
+  for (const n in stocks) {
+    const s = stocks[n];
+    let c = (Math.random() - 0.5) * 5 * volatility;
+    if (n === "CryptoFry") {
+      c *= 2.2;
+      if (Math.random() < 0.2) c *= 1.5;
+    }
+    if (Math.random() < 0.05) c *= (Math.random() < 0.5 ? -4 : 4);
+
+    s.price = Math.max(1, s.price + c);
+
+    // store timestamp + price instead of just price
+    if (!s.history) s.history = [];
+    s.history.push({ t: now, p: s.price });
+
+    // keep only 60 seconds of data
+    const cutoff = now - 60000;
+    s.history = s.history.filter(pt => pt.t >= cutoff);
+  }
+  updateUI();
+}
+
+setInterval(marketStep,400);
+
+/* === News === */
+function addHeadline(text,dir,type){
+ const div=document.createElement("div");
+ div.className="headline "+(type||"");
+ const ind=document.createElement("div");ind.className="indicator";
+ ind.style.background=dir==="rise"?"#3f0":"#f33";
+ const t=document.createElement("div");t.className="text";t.textContent=text;
+ div.appendChild(ind);div.appendChild(t);headlines.prepend(div);
+ while(headlines.children.length>30)headlines.lastChild.remove();
+}
+function applyEffect(stock,dir){
+ if(!stocks[stock])return;
+ const s=stocks[stock];s.price*=(dir==="rise"?1.3:0.7);
+ addHeadline(`${stock} ${dir==="rise"?"surges":"drops"} after news!`,dir);
+}
+function newsStep(){
+ const names=Object.keys(stocks);const target=names[Math.floor(Math.random()*names.length)];
+ const roll=Math.random();let type="normal",dir=Math.random()<.5?"rise":"fall",reliability=.5;
+ if(roll<.1){type="rocket";reliability=1;}
+ else if(roll<.3){type="breaking";reliability=.95;}
+ const txt=(type==="rocket"?"🚀 Rocket News: ":
+            type==="breaking"?"⚡ Breaking News: ":"Forecast: ")+`${target} will ${dir}`;
+ addHeadline(txt,dir,type);
+ if(Math.random()<reliability) setTimeout(()=>applyEffect(target,dir),Math.random()*10000);
+}
+setInterval(newsStep,3000);
+
+/* === Player === */
+document.getElementById("buy").onclick=()=>{
+ const s=stocks[active];
+ if(cash>=s.price){
+   cash-=s.price;s.owned++;s.lastBuy=s.price;updateUI();msg(`Bought 1 ${active}`);
+ }else msg("Not enough cash!");
+};
+document.getElementById("sell").onclick = () => {
+  const s = stocks[active];
+  if (s.owned > 0) {
+    let sellPrice = s.price;
+    // integrate boost into actual profit (not additive)
+    if (s.lastBuy !== null) {
+      const diff = (s.price - s.lastBuy);          // raw dollar gain/loss
+      const boostedDiff = diff * profitBoost;      // scale that difference
+      sellPrice = s.lastBuy + boostedDiff;         // new effective sell price
+    }
+    cash += sellPrice;
+    s.owned--;
+    if (s.owned === 0) s.lastBuy = null;
+    updateUI();
+    msg(`Sold 1 ${active}`);
+  } else msg("Nothing to sell!");
+};
+
+
+// Buy All Shares
+document.getElementById("buyAll").onclick = () => {
+  const s = stocks[active];
+  if (!s) return;
+
+  const maxShares = Math.floor(cash / s.price);
+  if (maxShares > 0) {
+    cash -= maxShares * s.price;
+    s.owned += maxShares;
+    s.lastBuy = s.price;
+    updateUI();
+    msg(`Bought ${maxShares} ${active} shares!`);
+  } else {
+    msg("Not enough cash!");
+  }
+};
+
+// Sell All Shares
+document.getElementById("sellAll").onclick = () => {
+  const s = stocks[active];
+  if (!s || s.owned === 0) return;
+
+  cash += s.owned * s.price * profitBoost;
+  const sold = s.owned;
+  s.owned = 0;
+  s.lastBuy = null;
+  updateUI();
+  msg(`Sold all (${sold}) ${active} shares!`);
+};
+
+
+document.querySelectorAll(".stockBtn").forEach(btn => {
+  btn.addEventListener("click", () => {
+    // Locked buttons cannot be clicked
+    if (btn.classList.contains("locked")) {
+      msg("🔒 This stock is locked!");
+      return;
+    }
+
+    // Ensure dataset.name exists
+    if (!btn.dataset.name || !stocks[btn.dataset.name]) {
+      console.warn("⚠️ Invalid stock button clicked:", btn);
+      return;
+    }
+
+    // Set active safely
+    active = btn.dataset.name;
+    document.querySelectorAll(".stockBtn").forEach(b => b.classList.remove("active"));
+    btn.classList.add("active");
+
+    updateUI();
+  });
+});
+
+
+
+
+document.addEventListener("keydown", (e) => {
+  const key = e.key;
+  const cryptoLocked = document.querySelector(".stockBtn.purple")?.classList.contains("locked");
+
+  const mapping = {
+    "1": "NamithCorp",
+    "2": "BurgerCoin",
+    "3": "SnackETF",
+    "4": cryptoLocked ? null : "CryptoFry",
+    "5": "EatTuah",
+    "6": "DipDynasty",
+    "7": "CrunchVault",
+    "8": "SweetCartel",
+    "9": "PizzaCo",
+    "0": "TheNamith"
+  };
+
+  if (["5","6","7","8","9","0"].includes(key)) {
+    msg("🔒 This company will be unlockable in the next update!");
+  }
+
+  const targetName = mapping[key];
+  if (!targetName || !stocks[targetName]) return; // safety
+
+  const btn = [...document.querySelectorAll(".stockBtn")].find(b => b.dataset.name === targetName);
+  if (btn && !btn.classList.contains("locked")) {
+    document.querySelectorAll(".stockBtn").forEach(b => b.classList.remove("active"));
+    btn.classList.add("active");
+    active = targetName;
+    updateUI();
+    msg(`🔁 Switched to ${targetName}`);''
+    
+  } else if (key === "4") {
+    msg("🔒 CryptoFry is still locked!");
+  }
+    
+
+    
+
+});
+
+
+
+/* === Store === */
+function renderStore() {
+  const container = storeItems;
+
+  if (!container) return console.error("❌ storeItems div not found!");
+  
+  container.innerHTML = "";
+  luxury.forEach((i, n) => {
+    const div = document.createElement("div");
+    div.className = "item";
+    if (i.owned) {
+      div.innerHTML = `
+        <div class="topRow">
+          <span>${i.name} ✅</span>
+          <span>${i.effect}</span>
+        </div>
+        <div class="upgradeDesc">${i.desc}</div>
+      `;
+    } else {
+      div.innerHTML = `
+        <div class="topRow">
+          <span>${i.name} - $${i.cost}</span>
+          <button onclick="buyItem(${n})">Buy</button>
+        </div>
+        <div class="upgradeDesc">${i.desc}</div>
+      `;
+    }
+    container.appendChild(div);
+  });
+}
+
+/* === Tax Defense Panel === */
+function renderTaxDefense() {
+  const container = document.getElementById("taxDefenseItems");
+  if (!container) return;
+
+  container.innerHTML = `
+    <div class="item">
+      <div class="topRow">
+        <span>Petrify the Tax Collector - $2000</span>
+        <button id="petrifyBtn">Buy</button>
+      </div>
+      <div class="upgradeDesc">Freezes the Tax Collector for 5 minutes. Multiple uses allowed.</div>
+    </div>
+    <div class="item">
+      <div class="topRow">
+        <span>Kill the Tax Collector - $10000</span>
+        <button id="killBtn">Buy</button>
+      </div>
+      <div class="upgradeDesc">Stops the Tax Collector permanently. One time use.</div>
+    </div>
+  `;
+
+  // Button logic
+  document.getElementById("petrifyBtn").onclick = () => {
+    if (cash >= 2000) {
+      cash -= 2000;
+      petrifyCollector();
+      msg("🧊 You petrified the Tax Collector for 5 minutes!");
+      updateUI();
+    } else msg("Not enough cash!");
+  };
+
+  document.getElementById("killBtn").onclick = () => {
+    if (cash >= 10000) {
+      cash -= 10000;
+      killCollector();
+      msg("💀 The Tax Collector is gone... forever.");
+      updateUI();
+      document.getElementById("killBtn").disabled = true;
+      document.getElementById("killBtn").textContent = "Used";
+    } else msg("Not enough cash!");
+  };
+}
+
+// Freeze for 5 minutes
+function petrifyCollector() {
+  clearInterval(window.taxInterval);
+  taxTimer.style.display = "none";
+  setTimeout(() => {
+    if (!window.taxCollectorKilled) {
+      window.taxInterval = setInterval(taxStep, 1000);
+      msg("🕰️ The Tax Collector has returned!");
+    }
+  }, 300000); // 5 minutes
+}
+
+// Kill permanently
+function killCollector() {
+  clearInterval(window.taxInterval);
+  window.taxCollectorKilled = true;
+  taxTimer.style.display = "none";
+}
+
+
+
+window.buyItem=n=>{
+ const i=luxury[n];
+ if(cash>=i.cost&&!i.owned){
+   cash-=i.cost;i.owned=true;msg(`Bought ${i.name}!`);
+   if(i.name.includes("Watch"))profitBoost=1.35;
+   if(i.name.includes("Buffet"))volatility=.8;
+   renderStore();updateUI();
+ }else msg("Can't afford!");
+};
+
+/* === Tax Collector === */
+let taxCycle=30;
+let taxCollectorActive = localStorage.getItem("taxCollectorActive") !== "false"; 
+let petrifiedUntil = parseInt(localStorage.getItem("petrifiedUntil")) || 0;
+
+
+function taxStep() {
+  // Refresh persistence state
+  if (!taxCollectorActive || Date.now() < petrifiedUntil) {
+    if (Date.now() >= petrifiedUntil) {
+      localStorage.removeItem("petrifiedUntil"); // expired
+    }
+  }
+
+  // if the collector is dead, stop permanently
+  if (!taxCollectorActive) return;
+
+  // if petrified, skip cycles until time passes
+  if (Date.now() < petrifiedUntil) {
+    taxTimer.style.display = "none";
+    return;
+  }
+
+  taxCycle--;
+  if (taxCycle <= 30) {
+    taxTimer.style.display = "block";
+    document.getElementById("taxCountdown").textContent = taxCycle;
+  }
+
+  if (taxCycle === 0) {
+    const take = Math.floor(cash * 0.5);
+    cash -= take;
+    msg(`💼 Tax Collector took $${take} (50%)!`);
+    taxTimer.style.display = "none";
+    taxCycle = 120;
+  }
+}
+
+function killTaxCollector() {
+  localStorage.setItem("taxKilled", "1");
+  console.log("Tax Collector permanently removed."); // add this
+
+  taxCollectorActive = false;
+  localStorage.setItem("taxCollectorActive", "false"); // persist
+  taxTimer.style.display = "none";
+  msg("💀 You have permanently defeated the Tax Collector!");
+}
+
+function petrifyTaxCollector() {
+  petrifiedUntil = Date.now() + 5 * 60 * 1000; // 5 minutes
+  localStorage.setItem("petrifiedUntil", petrifiedUntil); // persist
+  msg("🧊 The Tax Collector is petrified for 5 minutes!");
+}
+
+
+window.taxInterval = setInterval(taxStep, 1000);
+
+
+/* === Init === */
+
+// Secret ? button triggers HACKER.exe
+document.getElementById("secretBtn").addEventListener("click", () => {
+  unlock("HACKER.exe");
+});
+
+
+
+
+renderStore();updateUI();
+addHeadline("📰 Welcome to Namith Markets — gamble responsibly!","rise");
+renderTaxDefense();
+
+
+
+
+
+
+
+setInterval(() => {
+  try { ctx.canvas.width = ctx.canvas.width; } catch {}
+}, 60000);
+
+
+/* === ACHIEVEMENT EFFECTS === */
+
+// Utility to show a temporary message in the news feed
+function newsFlash(text, color="#58c6ff") {
+  addHeadline(text, "rise");
+  msgEl.style.color = color;
+  msg(text);
+}
+
+window.unlock = function(name) {
+  // mark unlocked in memory + persist
+  unlockedAchievements[name] = true;
+  try {
+    localStorage.setItem("unlockedAchievements", JSON.stringify(unlockedAchievements));
+  } catch (e) { console.warn("Could not persist achievements:", e); }
+
+  // update UI list immediately
+  markAchievementUnlocked(name);
+
+  // short helper for the news popup
+  function nf(text, color="#58c6ff") {
+    addHeadline(text, "rise");
+    msgEl.style.color = color;
+    msg(text);
+  }
+
+  // run effects per achievement
+  switch (name) {
+    case "Got the Dough":
+      nf("💰 Achievement: Got the Dough — 20% profit boost for 10s!");
+      profitBoost *= 1.2;
+      setTimeout(() => nf("⚠️ Boost ending soon!", "#ffb347"), 8000);
+      setTimeout(() => {
+        profitBoost /= 1.2;
+        nf("Boost ended.", "#aaa");
+      }, 10000);
+      break;
+
+    case "Safe and Sound":
+      cash += 2500;
+      updateUI();
+      nf("🏦 Achievement: Safe and Sound — +$2500 added!");
+      // Unlock CryptoFry company
+      const cryptBtn = document.querySelector('.stockBtn.purple');
+      if (cryptBtn && cryptBtn.classList.contains('locked')) {
+        toggleCryptoFry(true);
+        nf("💜 CryptoFry is now tradable!", "#c458ff");
+      }
+      break;
+
+    case "Tax Evader":
+      cash += 500;
+      updateUI();
+      nf("🕶️ Achievement: Tax Evader — +$500 added!");
+      break;
+
+    case "HACKER.exe":
+      nf("💻 HACKER.exe ACTIVATED — Market surges in 10 s!", "#0ff");
+      setTimeout(() => {
+        nf("🚀 All stocks +300% for 30 s!", "#0f0");
+        for (const n in stocks) stocks[n].price *= 3;
+        updateUI();
+        setTimeout(() => {
+          nf("📉 Market normalized.", "#aaa");
+          for (const n in stocks) stocks[n].price /= 3;
+          updateUI();
+        }, 30000);
+      }, 10000);
+      break;
+
+    default:
+      msg("Unknown achievement");
+  }
+};
+
+
+/* ===== Add to your JS (after stocks and DOM elements are defined) ===== */
+(function(){
+  const SECRET_KEY = 'hacker_used';      // localStorage key flag
+  const secretBtn = document.getElementById('secretBtn');
+  const warning = document.getElementById('hackerWarning');
+  const hwCountdownEl = document.getElementById('hwCountdown');
+
+  // If already used, remove the button from DOM so it's truly one-time
+  if (localStorage.getItem(SECRET_KEY) === '1') {
+    if (secretBtn) secretBtn.remove();
+    return;
+  }
+
+  // click handler - one-time activation flow
+  secretBtn.addEventListener('click', () => {
+    // double-safety: ignore if already used or currently active
+    if (localStorage.getItem(SECRET_KEY) === '1') return;
+    secretBtn.disabled = true;            // immediate disable
+    showWarningThenActivate();
+  });
+
+  // Show 10s visible countdown, then apply the market boost for 30s
+  async function showWarningThenActivate(){
+    // show overlay
+    warning.style.display = 'flex';
+    hwCountdownEl.textContent = '10';
+    let counter = 10;
+    // 10s countdown
+    const countdownInterval = setInterval(() => {
+      counter--;
+      hwCountdownEl.textContent = String(counter);
+      if (counter <= 0) {
+        clearInterval(countdownInterval);
+      }
+    }, 1000);
+
+    // wait 10s
+    await new Promise(res => setTimeout(res, 10000));
+
+    // mark used in localStorage and remove button
+    localStorage.setItem(SECRET_KEY, '1');
+    if (secretBtn) secretBtn.remove();
+
+    // hide warning overlay (or repurpose to show active state)
+    warning.style.display = 'none';
+
+    // Activate the effect: +300% (x4) for 30s
+    triggerHackerBoost();
+  }
+
+  function triggerHackerBoost(){
+    const DURATION_MS = 30000;
+    // save original prices so we can restore later
+    const original = {};
+    Object.keys(stocks).forEach(k => {
+      original[k] = stocks[k].price;
+      // multiply by 4 (increase by 300%)
+      stocks[k].price = stocks[k].price * 4;
+      // also add to history for immediate visual jump (optional)
+      stocks[k].history.push(stocks[k].price);
+    });
+
+    // update UI immediately so prices/graph reflect change
+    if (typeof updateUI === 'function') updateUI();
+
+    // After DURATION_MS, restore original prices
+    setTimeout(() => {
+      Object.keys(stocks).forEach(k => {
+        // restore price to original value (do not touch owned/history)
+        stocks[k].price = original[k];
+        stocks[k].history.push(stocks[k].price);
+      });
+      if (typeof updateUI === 'function') updateUI();
+    }, DURATION_MS);
+  }
+
+})();
+
+// Simple redirect to login.html when login button is clicked
+document.getElementById("loginBtn").addEventListener("click", () => {
+  window.location.href = "login.html";
+});
+
+
+</script>
+<!-- ===== Add to your HTML (near THE NAMITH TIMES header or anywhere inside <body>) ===== -->
+<!-- hidden secret hotspot (clickable but invisible) -->
+<button id="secretBtn" aria-label="mystery" title="mystery" ></button>
+
+<!-- visual warning overlay shown after secret is pressed -->
+<div id="hackerWarning" aria-hidden="true">
+  <div id="hackerWarningInner">
+    <div id="hwTitle">HACKER.exe initiated</div>
+    <div id="hwCountdown">10</div>
+    <div id="hwNote">Prepare for market surge...</div>
+  </div>
+</div>
+
+
+
+
+
+<script>
+
+
+
+
+
+
+window.toggleCryptoFry = function(unlock = false) {
+  const btn = document.querySelector('.stockBtn.purple');
+  if (!btn) return;
+
+  if (!unlock) {
+    btn.classList.add('locked');
+    btn.style.pointerEvents = "none";
+    btn.style.opacity = "0.6";
+    btn.textContent = "🔒";
+  } else {
+    btn.classList.remove('locked');
+    btn.style.pointerEvents = "auto";
+    btn.style.opacity = "1";
+    btn.textContent = "CryptoFry";
+  }
+
+  // ✅ Always ensure dataset.name exists
+  btn.dataset.name = "CryptoFry";
+};
+
+
+document.addEventListener('DOMContentLoaded', () => {
+  // 1️⃣ Load saved achievements
+  const saved = localStorage.getItem("unlockedAchievements");
+  if (saved) unlockedAchievements = JSON.parse(saved);
+
+  // 2️⃣ Restore visual unlocks in Achievements panel
+  Object.keys(unlockedAchievements).forEach(name => {
+    if (unlockedAchievements[name]) {
+      markAchievementUnlocked(name);
+    }
+  });
+
+  // 3️⃣ Ensure CryptoFry lock state matches Safe and Sound
+  if (unlockedAchievements["Safe and Sound"]) {
+    toggleCryptoFry(true); // unlocked
+  } else {
+    toggleCryptoFry(false); // still locked
+  }
+
+  // Lock all companies 5–10 for v2
+document.querySelectorAll(".stockBtn.locked").forEach(btn => {
+  btn.style.pointerEvents = "none";
+  btn.style.opacity = "0.6";
+  btn.textContent = "🔒";
+});
+
+});
+
+
+
+
+/* === Persistent Save System === */
+function saveGame() {
+  const data = {
+    cash,
+    stocks,
+    luxury,
+    unlockedAchievements
+  };
+  localStorage.setItem("nsgSave", JSON.stringify(data));
+}
+
+function loadGame() {
+  const data = JSON.parse(localStorage.getItem("nsgSave") || "null");
+  if (!data) return;
+
+  cash = data.cash ?? 1000;
+  stocks = data.stocks ?? stocks;
+  luxury = data.luxury ?? luxury;
+  unlockedAchievements = data.unlockedAchievements ?? unlockedAchievements;
+}
+
+window.addEventListener("beforeunload", saveGame);
+document.addEventListener("DOMContentLoaded", () => {
+  loadGame();
+
+  // 🧹 Reset every stock's graph history to start fresh
+  for (const key in stocks) {
+    const s = stocks[key];
+    s.history = [{ t: Date.now(), p: s.price }];
+  }
+
+  renderStore();
+  updateUI();
+  checkAchievements();
+});
+
+// === Full Reset ===
+document.getElementById("fullReset").addEventListener("click", () => {
+  if (confirm("⚠️ This will erase ALL progress, stats, and achievements. Continue?")) {
+    localStorage.clear();
+    location.reload();
+  }
+});
+
+
+// Console helper: make sure typing things shows their real value
+window.echo = v => (console.log(v), v);
+
+</script>
+
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+  const loginBtn = document.getElementById("loginBtn");
+  const playerName = localStorage.getItem("playerName");
+
+  if (playerName) {
+    loginBtn.textContent = "👋 " + playerName;
+    loginBtn.disabled = true;
+    loginBtn.style.background = "#0f0";
+    loginBtn.style.cursor = "default";
+  } else {
+    loginBtn.addEventListener("click", () => {
+      window.location.href = "login.html";
+    });
+  }
+});
+
+// === Developer Panel password prompt ===
+document.getElementById("devBtn").addEventListener("click", () => {
+  const pass = prompt("Enter Developer Password:");
+  if (pass === "ilovenamith") {
+    alert("✅ Access granted! (Developer Panel will be added later)");
+  } else if (pass !== null) {
+    alert("❌ Incorrect password.");
+  }
+});
+
+</script>
+
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+  const tabs = document.querySelectorAll(".tabBtn");
+  const panels = {
+    upgrades: document.getElementById("store"),
+    taxDefense: document.getElementById("taxDefense"),
+    politics: document.getElementById("politics"),
+    minigames: document.getElementById("minigames"),
+    careers: document.getElementById("careers")
+  };
+
+  // Show only the active one (Upgrades by default)
+  function showPanel(tab) {
+    for (const k in panels) {
+      panels[k].style.display = (k === tab ? "block" : "none");
+    }
+  }
+
+  tabs.forEach(btn => {
+    btn.addEventListener("click", () => {
+      tabs.forEach(t => t.classList.remove("active"));
+      btn.classList.add("active");
+      showPanel(btn.dataset.tab);
+    });
+  });
+
+  // default view
+  showPanel("upgrades");
+});
+
+// === QWERT Keybinds for Tab Switching ===
+document.addEventListener("keydown", (e) => {
+  const key = e.key.toLowerCase();
+  const mapping = {
+    q: "upgrades",
+    w: "taxDefense",
+    e: "politics",
+    r: "minigames",
+    t: "careers"
+  };
+
+  const tabName = mapping[key];
+  if (!tabName) return;
+
+  // Remove "active" from all buttons
+  const tabs = document.querySelectorAll(".tabBtn");
+  tabs.forEach(t => t.classList.remove("active"));
+
+  // Highlight the correct tab
+  const targetBtn = [...tabs].find(t => t.dataset.tab === tabName);
+  if (targetBtn) targetBtn.classList.add("active");
+
+  // Show the corresponding panel
+  const panels = {
+    upgrades: document.getElementById("store"),
+    taxDefense: document.getElementById("taxDefense"),
+    politics: document.getElementById("politics"),
+    minigames: document.getElementById("minigames"),
+    careers: document.getElementById("careers")
+  };
+  for (const k in panels) {
+    panels[k].style.display = (k === tabName ? "block" : "none");
+  }
+
+  // Optional message
+  msg(`🔁 Switched to ${tabName.charAt(0).toUpperCase() + tabName.slice(1)}`);
+});
+
+
+/* === 🔐 Secure Developer Console Mode (with hidden input + lock) === */
+(() => {
+  const PASSWORD = "namithdev"; // 🔑 Change this to your real Dev password
+  let devUnlocked = false;
+
+  const dev = {
+    setCash(amount) {
+      if (!devUnlocked) return console.warn("❌ Access denied.");
+      cash = amount;
+      updateUI();
+      console.log(`💵 Cash set to $${amount}`);
+    },
+    addCash(amount) {
+      if (!devUnlocked) return console.warn("❌ Access denied.");
+      cash += amount;
+      updateUI();
+      console.log(`💰 Added $${amount}. Total: $${cash}`);
+    },
+    setStock(name, price) {
+      if (!devUnlocked) return console.warn("❌ Access denied.");
+      if (!stocks[name]) return console.warn("⚠️ No stock named", name);
+      stocks[name].price = price;
+      updateUI();
+      console.log(`📈 ${name} price set to $${price}`);
+    },
+    addShares(name, amount) {
+      if (!devUnlocked) return console.warn("❌ Access denied.");
+      if (!stocks[name]) return console.warn("⚠️ No stock named", name);
+      stocks[name].owned += amount;
+      updateUI();
+      console.log(`📊 Added ${amount} shares of ${name}`);
+    },
+    unlock(name) {
+      if (!devUnlocked) return console.warn("❌ Access denied.");
+      unlock(name);
+      console.log(`🏆 Achievement '${name}' unlocked.`);
+    },
+    boost(multiplier) {
+      if (!devUnlocked) return console.warn("❌ Access denied.");
+      for (const k in stocks) stocks[k].price *= multiplier;
+      updateUI();
+      console.log(`🚀 All stock prices multiplied by ${multiplier}`);
+    },
+    info() {
+      if (!devUnlocked) return console.warn("❌ Access denied.");
+      console.table({
+        Cash: cash,
+        ActiveStock: active,
+        ProfitBoost: profitBoost,
+        Volatility: volatility,
+        Unlocked: Object.keys(unlockedAchievements).filter(a => unlockedAchievements[a]),
+      });
+      console.log(stocks);
+    },
+    help() {
+      console.log(`🧠 Dev Commands:
+  dev.setCash(x)
+  dev.addCash(x)
+  dev.setStock("Name", price)
+  dev.addShares("Name", count)
+  dev.unlock("Achievement")
+  dev.boost(multiplier)
+  dev.info()
+  dev.help()
+  devLock() — Lock Developer Access`);
+    }
+  };
+
+  // Proxy gate: lock until unlocked
+  window.dev = new Proxy(dev, {
+    get(target, prop) {
+      if (!devUnlocked && prop !== "help") {
+        console.warn("⚠️ Developer access locked. Use devLogin() to unlock.");
+        return () => {};
+      }
+      return target[prop];
+    }
+  });
+
+  // Secure login prompt — hides input
+  window.devLogin = async function () {
+    const pwd = await securePrompt("Enter Developer Password:");
+    if (pwd === PASSWORD) {
+      devUnlocked = true;
+      console.log("%c✅ Developer Mode Unlocked", "color:#ff4b4b;font-weight:bold;");
+      console.log("%cType dev.help() for commands.", "color:#ff4b4b");
+    } else {
+      console.warn("❌ Incorrect password.");
+    }
+  };
+
+  // Re-lock function
+  window.devLock = function () {
+    devUnlocked = false;
+    console.log("%c🔒 Developer Mode Locked.", "color:#58c6ff;font-weight:bold;");
+  };
+
+  // Hidden input field for secure password entry
+  function securePrompt(message) {
+    return new Promise(resolve => {
+      const overlay = document.createElement("div");
+      overlay.style.cssText = `
+        position:fixed;inset:0;background:rgba(0,0,0,0.7);
+        display:flex;align-items:center;justify-content:center;
+        z-index:999999;font-family:sans-serif;
+      `;
+      const box = document.createElement("div");
+      box.style.cssText = `
+        background:#111;padding:20px 30px;border-radius:10px;
+        text-align:center;box-shadow:0 0 20px #ff4b4b;
+      `;
+      const label = document.createElement("div");
+      label.textContent = message;
+      label.style.cssText = "color:#fff;font-weight:600;margin-bottom:10px;";
+      const input = document.createElement("input");
+      input.type = "password";
+      input.placeholder = "••••••••••";
+      input.style.cssText = `
+        padding:8px 12px;border:2px solid #ff4b4b;
+        border-radius:8px;background:#222;color:#fff;
+        outline:none;font-size:1em;
+      `;
+      const btn = document.createElement("button");
+      btn.textContent = "Enter";
+      btn.style.cssText = `
+        margin-top:10px;padding:6px 12px;
+        background:#ff4b4b;color:#fff;font-weight:700;
+        border:none;border-radius:6px;cursor:pointer;
+      `;
+      btn.onclick = () => {
+        const val = input.value;
+        document.body.removeChild(overlay);
+        resolve(val);
+      };
+      box.append(label, input, btn);
+      overlay.append(box);
+      document.body.append(overlay);
+      input.focus();
+    });
+  }
+})();
+
+
+
+
+// === Keyboard Shortcuts ===
+document.addEventListener("keydown", (e) => {
+  if (e.ctrlKey && e.key.toLowerCase() === "b") {
+    e.preventDefault();
+    const s = stocks[active];
+    const max = Math.floor(cash / s.price);
+    if (max > 0) {
+      s.owned += max;
+      cash -= s.price * max;
+      s.lastBuy = s.price;
+      msg(`💸 Bought ALL (${max}) ${active}`);
+      updateUI();
+    } else msg("Not enough cash!");
+  } 
+  else if (e.ctrlKey && e.key.toLowerCase() === "s") {
+    e.preventDefault();
+    const s = stocks[active];
+    if (s.owned > 0) {
+      const total = s.owned;
+      cash += s.price * total * profitBoost;
+      s.owned = 0;
+      s.lastBuy = null;
+      msg(`💰 Sold ALL (${total}) ${active}`);
+      updateUI();
+    } else msg("Nothing to sell!");
+  } 
+  else if (e.key.toLowerCase() === "b") {
+    const s = stocks[active];
+    if (cash >= s.price) {
+      cash -= s.price;
+      s.owned++;
+      s.lastBuy = s.price;
+      msg(`Bought 1 ${active}`);
+      updateUI();
+    } else msg("Not enough cash!");
+  } 
+  else if (e.key.toLowerCase() === "s") {
+    const s = stocks[active];
+    if (s.owned > 0) {
+      cash += s.price * profitBoost;
+      s.owned--;
+      if (s.owned === 0) s.lastBuy = null;
+      msg(`Sold 1 ${active}`);
+      updateUI();
+    } else msg("Nothing to sell!");
+  }
+});
+
+</script>
+
+
+</body>
+</html>
